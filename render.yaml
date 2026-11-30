@@ -1,0 +1,16 @@
+# Render Blueprint: New > Blueprint > pick this repo. Persistent disk requires a paid plan.
+services:
+  - type: web
+    name: skeleton-crew
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/skeleton.db
+      - key: ADMIN_TOKEN
+        generateValue: true   # read it in the Render dashboard; the UI asks for it on first write
+    disk:
+      name: skeleton-data
+      mountPath: /data
+      sizeGB: 1

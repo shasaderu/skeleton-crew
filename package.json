@@ -1,0 +1,9 @@
+{
+  "name": "skeleton-crew",
+  "version": "1.0.0",
+  "description": "Personal command center for hackathons, bounties and on-chain tasks",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js" }
+}

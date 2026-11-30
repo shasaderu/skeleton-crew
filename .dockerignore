@@ -1,0 +1,5 @@
+.git
+.kiro
+data
+*.db*
+node_modules
