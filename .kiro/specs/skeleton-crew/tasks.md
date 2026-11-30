@@ -1,5 +1,7 @@
 # Tasks: Skeleton Crew
 
+Paths are relative to `apps/board/` (moved there by `.kiro/specs/two-app-layout/`).
+
 - [x] 1. Project scaffold: `package.json` (start/build/verify scripts), folder layout, `.gitignore`
 - [x] 2. Time helpers and WIB normalization (`src/time.js`) (R1.4, R2.4)
 - [x] 3. Database layer: store adapters (SQLite, Turso HTTP), schema, transactional seed-once (`src/store.js`, `src/db.js`) (R7)

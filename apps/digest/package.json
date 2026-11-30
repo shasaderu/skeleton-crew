@@ -1,0 +1,16 @@
+{
+  "name": "skeleton-crew-digest",
+  "version": "1.0.0",
+  "description": "Skeleton Crew Daily Digest: public, read-only daily digest of the Skeleton Crew board",
+  "private": true,
+  "type": "commonjs",
+  "license": "MIT",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test test.js"
+  }
+}
