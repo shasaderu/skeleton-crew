@@ -4,6 +4,14 @@
   "description": "Personal command center for hackathons, bounties and on-chain tasks",
   "private": true,
   "type": "commonjs",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.js" }
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "build": "node scripts/check.js",
+    "verify": "node scripts/verify.js",
+    "browser-check": "node scripts/browser-check.js http://localhost:3000/ ./screenshots"
+  }
 }

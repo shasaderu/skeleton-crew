@@ -10,6 +10,7 @@ const NEXT = {
 };
 const TEXT_FIELDS = ['platform', 'prize', 'nextAction', 'note', 'link'];
 const MAX = { title: 200, platform: 100, prize: 100, nextAction: 500, note: 5000, link: 2000 };
+const COLS = ['id', 'title', 'kind', 'platform', 'prize', 'deadline', 'status', 'nextAction', 'note', 'link', 'createdAt', 'updatedAt'];
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -50,56 +51,62 @@ function validate(body, partial) {
   return out;
 }
 
-function listItems(db) {
-  return db.prepare('SELECT * FROM items ORDER BY deadline IS NULL, deadline ASC, createdAt ASC').all()
-    .map((r) => ({ ...r }));
-}
-
-function getItem(db, id) {
-  const r = db.prepare('SELECT * FROM items WHERE id = ?').get(id);
-  return r ? { ...r } : null;
-}
-
-function createItem(db, body) {
+// Validated row + INSERT statement. `offsetMs` keeps createdAt distinct (stable tie-break order for seeds).
+function buildInsert(body, offsetMs = 0) {
   const v = validate(body, false);
-  const now = new Date().toISOString();
-  const row = {
-    id: crypto.randomUUID(), title: v.title, kind: v.kind, platform: v.platform, prize: v.prize,
-    deadline: v.deadline, status: v.status, nextAction: v.nextAction, note: v.note, link: v.link,
-    createdAt: now, updatedAt: now,
+  const now = new Date(Date.now() + offsetMs).toISOString();
+  const row = { id: crypto.randomUUID(), ...v, createdAt: now, updatedAt: now };
+  return {
+    row,
+    sql: `INSERT INTO items (${COLS.join(',')}) VALUES (${COLS.map(() => '?').join(',')})`,
+    args: COLS.map((c) => row[c]),
   };
-  db.prepare(`INSERT INTO items (id,title,kind,platform,prize,deadline,status,nextAction,note,link,createdAt,updatedAt)
-    VALUES (@id,@title,@kind,@platform,@prize,@deadline,@status,@nextAction,@note,@link,@createdAt,@updatedAt)`).run(row);
+}
+
+async function listItems(store) {
+  const { rows } = await store.execute('SELECT * FROM items ORDER BY deadline IS NULL, deadline ASC, createdAt ASC');
+  return rows;
+}
+
+async function getItem(store, id) {
+  const { rows } = await store.execute('SELECT * FROM items WHERE id = ?', [id]);
+  return rows[0] || null;
+}
+
+async function createItem(store, body) {
+  const { row, sql, args } = buildInsert(body);
+  await store.execute(sql, args);
   return row;
 }
 
-function updateItem(db, id, body) {
-  const existing = getItem(db, id);
+async function updateItem(store, id, body) {
+  const existing = await getItem(store, id);
   if (!existing) throw new HttpError(404, 'item not found');
   const v = validate(body, true);
-  const merged = { ...existing, ...v, updatedAt: new Date().toISOString() };
-  db.prepare(`UPDATE items SET title=@title,kind=@kind,platform=@platform,prize=@prize,deadline=@deadline,
-    status=@status,nextAction=@nextAction,note=@note,link=@link,updatedAt=@updatedAt WHERE id=@id`).run({
-    id: merged.id, title: merged.title, kind: merged.kind, platform: merged.platform, prize: merged.prize,
-    deadline: merged.deadline, status: merged.status, nextAction: merged.nextAction, note: merged.note,
-    link: merged.link, updatedAt: merged.updatedAt,
-  });
+  const merged = { ...existing, ...v, id: existing.id, createdAt: existing.createdAt, updatedAt: new Date().toISOString() };
+  const set = COLS.filter((c) => c !== 'id' && c !== 'createdAt');
+  const r = await store.execute(`UPDATE items SET ${set.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+    [...set.map((c) => merged[c]), id]);
+  if (!r.changes) throw new HttpError(404, 'item not found');
   return merged;
 }
 
-function deleteItem(db, id) {
-  const r = db.prepare('DELETE FROM items WHERE id = ?').run(id);
+async function deleteItem(store, id) {
+  const r = await store.execute('DELETE FROM items WHERE id = ?', [id]);
   if (!r.changes) throw new HttpError(404, 'item not found');
 }
 
-function advanceItem(db, id) {
-  const it = getItem(db, id);
+async function advanceItem(store, id) {
+  const it = await getItem(store, id);
   if (!it) throw new HttpError(404, 'item not found');
   const next = NEXT[it.status];
   if (!next) throw new HttpError(409, `no next status after "${it.status}"`);
-  return updateItem(db, id, { status: next });
+  return updateItem(store, id, { status: next });
 }
 
-function completeItem(db, id) { return updateItem(db, id, { status: 'done' }); }
+function completeItem(store, id) { return updateItem(store, id, { status: 'done' }); }
 
-module.exports = { KINDS, STATUSES, NEXT, HttpError, validate, listItems, getItem, createItem, updateItem, deleteItem, advanceItem, completeItem };
+module.exports = {
+  KINDS, STATUSES, NEXT, HttpError, validate, buildInsert,
+  listItems, getItem, createItem, updateItem, deleteItem, advanceItem, completeItem,
+};

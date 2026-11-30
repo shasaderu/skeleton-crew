@@ -3,20 +3,26 @@
 ## Stack
 - Runtime: Node 22, no npm dependencies.
 - HTTP: `node:http` with a small router.
-- Database: `node:sqlite` (`DatabaseSync`), WAL mode.
+- Database: behind one async store interface (`src/store.js`):
+  - `node:sqlite` file (WAL) for long-running hosts: local, Docker, Render.
+  - Turso over its HTTP API (`POST /v2/pipeline`, via `fetch`) for Vercel, whose filesystem is ephemeral.
 - Frontend: static HTML, CSS and vanilla ES modules. No build step.
 - Why: nothing to install or break, one process, trivial to containerize. Trade-off: `node:sqlite` is flagged experimental in Node 22, so the Dockerfile pins `node:22`.
 
 ## Layout
 ```
-server.js          HTTP server, routing, auth, static files
-src/db.js          open DB, schema, seed-once
+server.js          long-running entry: store, init, scheduler, http.listen
+api/index.js       Vercel function entry (Turso store, lazy init per warm instance)
+src/app.js         shared request handler: routing, auth, static, limits
+src/store.js       sqliteStore / tursoStore: execute(sql,args), transaction(stmts)
+src/db.js          schema migration, seed-once
 src/items.js       validation, CRUD, advance
-src/digest.js      summary computation, storage, scheduler
+src/digest.js      summary computation, storage, in-process scheduler
 src/time.js        WIB helpers
 public/            index.html, style.css, app.js, lib.js
-seed/items.json    first-run seed
-Dockerfile, render.yaml
+seed/items.json    first-run seed (19 items)
+scripts/           check.js (build gate), verify.js (API e2e), browser-check.js (CDP screenshots)
+Dockerfile, render.yaml, vercel.json
 ```
 
 ## Schema
@@ -46,6 +52,8 @@ CREATE TABLE digests (
   nearestDeadline TEXT
 );
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);  -- 'seeded' flag
+
+Seed-once: the item inserts and the `seeded` row go in one transaction. A concurrent second seeder (two cold starts) fails on the `meta` primary key and rolls back. On Turso the transaction is a Hrana `batch` where each step runs only if the previous one succeeded, followed by `ROLLBACK` when `COMMIT` did not succeed.
 ```
 `prize` is text because prizes are mixed ("$5,000", "0.5 ETH", "TBD"). `deadline` is a text ISO string; it is normalized to `+07:00` on write. Sorting is done in SQL with `deadline IS NULL, deadline` on normalized strings, which sort correctly because they share one offset.
 
@@ -60,7 +68,8 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);  -- 'seeded' flag
 | POST | `/api/items/:id/complete` | status `done` |
 | GET | `/api/digest` | latest digest or null |
 | POST | `/api/digest/run` | recompute now |
-| GET | `/api/health` | `{ok:true}` |
+| GET | `/api/cron/digest` | Vercel Cron target, needs `Bearer $CRON_SECRET` |
+| GET | `/api/health` | `{ok:true, authRequired}` |
 
 Errors: JSON `{error: "message"}` with 400/401/404/409.
 
@@ -74,7 +83,9 @@ Errors: JSON `{error: "message"}` with 400/401/404/409.
 The same rules exist in `public/lib.js` (live UI) and `src/digest.js` (server). They are small and kept side by side with a comment pointing at each other.
 
 ## Digest scheduler
-A `setTimeout` chain targets the next 00:05 WIB, runs the job, then reschedules. On startup, if the newest digest's WIB date is not today, run immediately. `POST /api/digest/run` shares the same function.
+- Long-running hosts: a `setTimeout` chain targets the next 00:05 WIB, runs the job, then reschedules. On startup, if the newest digest's WIB date is not today, it runs immediately.
+- Vercel: `vercel.json` cron `5 17 * * *` (UTC) = 00:05 WIB calls `GET /api/cron/digest`, which checks `CRON_SECRET`. Hobby plan precision is per hour.
+- `POST /api/digest/run` triggers the same function on demand.
 
 ## Frontend
 - Single `GET /api/items` on load, then optimistic local updates after each write response.
@@ -89,7 +100,10 @@ A `setTimeout` chain targets the next 00:05 WIB, runs the job, then reschedules.
 - `link` accepted only if it starts with `http://` or `https://`.
 - Static file serving is limited to `public/` with path traversal rejected.
 - Body size capped at 64 KB.
-- Writes gated by `ADMIN_TOKEN` (constant-time compare).
+- Writes gated by `ADMIN_TOKEN` (constant-time compare). In production (`NODE_ENV=production`, or any Vercel deploy) writes return 503 until a token is set, so a forgotten env var never leaves the board open.
+- Icons are inline SVG, not emoji or symbol glyphs, so the controls don't depend on installed fonts.
 
 ## Deployment
-Dockerfile (`node:22-slim`), `render.yaml` with a persistent disk at `/data` and `DB_PATH=/data/skeleton.db`. On free hosts without disks, data resets on redeploy; call this out in the README.
+- Docker/Render: `node:22-slim`, unprivileged `node` user, `/data` volume, `render.yaml` with a persistent disk.
+- Vercel: `vercel.json` sets `buildCommand: npm run build`, `outputDirectory: public` (static UI on the CDN), a `/api/(.*)` rewrite to `api/index.js`, and the daily cron. Requires `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ADMIN_TOKEN` and `CRON_SECRET`.
+- Build: there is nothing to bundle. `npm run build` is a gate that fails on syntax errors, invalid seed rows or broken deploy config.

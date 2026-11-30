@@ -21,6 +21,25 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 
+// Inline SVG icons: no dependency on emoji/symbol fonts being installed.
+const ICONS = {
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+};
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'ico');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
 // ---------- API ----------
 async function api(method, path, body, retried = false) {
   const res = await fetch(path, {
@@ -75,28 +94,28 @@ function rowFor(it, now) {
       el('small', { class: 'muted', text: fmtDeadline(it.deadline) })),
     el('div', { class: 'cell title' }, title, it.note ? el('small', { class: 'muted note', text: it.note }) : null),
     el('div', { class: 'cell' }, el('span', { class: `kind kind-${it.kind}`, text: it.kind })),
-    el('div', { class: 'cell plat', text: it.platform }),
+    el('div', { class: 'cell plat', text: it.platform, title: it.platform }),
     el('div', { class: 'cell prize mono', text: it.prize }),
     el('div', { class: 'cell' }, el('span', { class: `pill st-${it.status}`, text: it.status })),
     el('div', { class: 'cell next', text: it.nextAction }),
     el('div', { class: 'cell acts' },
       el('button', {
         class: 'btn adv', disabled: !next, title: next ? `Advance to ${next}` : 'No next status',
-        text: next ? `→ ${next}` : '—',
+        'aria-label': next ? `Advance to ${next}` : 'No next status',
         onclick: () => act(async () => upsert(await api('POST', `/api/items/${it.id}/advance`))),
-      }),
+      }, next ? icon('arrow') : null, el('span', { text: next || 'final' })),
       el('button', {
-        class: 'icon', title: 'Complete', 'aria-label': 'Complete', text: '✓', disabled: it.status === 'done',
+        class: 'icon ok', title: 'Complete', 'aria-label': 'Complete', disabled: it.status === 'done',
         onclick: () => act(async () => upsert(await api('POST', `/api/items/${it.id}/complete`))),
-      }),
-      el('button', { class: 'icon', title: 'Edit', 'aria-label': 'Edit', text: '✎', onclick: () => openDialog(it) }),
+      }, icon('check')),
+      el('button', { class: 'icon', title: 'Edit', 'aria-label': 'Edit', onclick: () => openDialog(it) }, icon('edit')),
       el('button', {
-        class: 'icon danger', title: 'Delete', 'aria-label': 'Delete', text: '🗑',
+        class: 'icon danger', title: 'Delete', 'aria-label': 'Delete',
         onclick: () => {
           if (!confirm(`Delete "${it.title}"?`)) return;
           act(async () => { await api('DELETE', `/api/items/${it.id}`); state.items = state.items.filter((x) => x.id !== it.id); });
         },
-      })));
+      }, icon('trash'))));
 }
 
 function renderSummary(now) {

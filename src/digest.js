@@ -23,32 +23,33 @@ function computeSummary(items, now = Date.now()) {
   };
 }
 
-function runDigest(db, now = Date.now()) {
-  const s = computeSummary(listItems(db), now);
+async function runDigest(store, now = Date.now()) {
+  const s = computeSummary(await listItems(store), now);
   const computedAt = new Date(now).toISOString();
-  db.prepare(`INSERT INTO digests (computedAt,openCount,urgentCount,overdueCount,nearestTitle,nearestDeadline)
-    VALUES (?,?,?,?,?,?)`).run(computedAt, s.openCount, s.urgentCount, s.overdueCount, s.nearestTitle, s.nearestDeadline);
-  // Keep the table small: one year of dailies is plenty.
-  db.prepare('DELETE FROM digests WHERE id NOT IN (SELECT id FROM digests ORDER BY id DESC LIMIT 400)').run();
+  await store.execute(`INSERT INTO digests (computedAt,openCount,urgentCount,overdueCount,nearestTitle,nearestDeadline)
+    VALUES (?,?,?,?,?,?)`, [computedAt, s.openCount, s.urgentCount, s.overdueCount, s.nearestTitle, s.nearestDeadline]);
+  // One year of dailies is plenty.
+  await store.execute('DELETE FROM digests WHERE id NOT IN (SELECT id FROM digests ORDER BY id DESC LIMIT 400)');
   return { computedAt, ...s };
 }
 
-function latestDigest(db) {
-  const r = db.prepare('SELECT computedAt,openCount,urgentCount,overdueCount,nearestTitle,nearestDeadline FROM digests ORDER BY id DESC LIMIT 1').get();
-  return r ? { ...r } : null;
+async function latestDigest(store) {
+  const { rows } = await store.execute(
+    'SELECT computedAt,openCount,urgentCount,overdueCount,nearestTitle,nearestDeadline FROM digests ORDER BY id DESC LIMIT 1');
+  return rows[0] || null;
 }
 
-// Catch up on startup, then fire daily at 00:05 WIB.
-function startScheduler(db, log = console.log) {
-  const last = latestDigest(db);
+// Long-running servers only (Docker/Render/local). On Vercel, Vercel Cron calls /api/cron/digest instead.
+async function startScheduler(store, log = console.log) {
+  const last = await latestDigest(store);
   if (!last || wibDay(Date.parse(last.computedAt)) !== wibDay(Date.now())) {
-    log('digest: catch-up run', runDigest(db));
+    log('digest: catch-up run', await runDigest(store));
   }
   let timer;
   const arm = () => {
     const delay = Math.min(nextDigestAt() - Date.now(), 2 ** 31 - 1);
-    timer = setTimeout(() => {
-      try { log('digest: scheduled run', runDigest(db)); } catch (e) { log('digest failed', e); }
+    timer = setTimeout(async () => {
+      try { log('digest: scheduled run', await runDigest(store)); } catch (e) { log('digest failed', e); }
       arm();
     }, delay);
     timer.unref?.();

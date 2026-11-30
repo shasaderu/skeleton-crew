@@ -16,7 +16,7 @@ a:hover { text-decoration-color: currentColor; }
 
 .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0 12px; gap: 12px; }
 .brand { display: flex; gap: 12px; align-items: center; }
-.skull { font-size: 28px; }
+.skull { width: 30px; height: 30px; color: #d8dee9; flex: none; }
 h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
 .brand p { margin: 2px 0 0; font-size: 12px; }
 
@@ -24,7 +24,9 @@ h1 { margin: 0; font-size: 20px; letter-spacing: .02em; }
 .btn:hover:not(:disabled) { border-color: var(--blue); }
 .btn:disabled, .icon:disabled { opacity: .35; cursor: not-allowed; }
 .btn.primary { background: var(--blue); color: #04101f; border-color: var(--blue); font-weight: 600; }
-.icon { background: none; border: 1px solid transparent; color: var(--muted); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
+.icon { background: none; border: 1px solid transparent; color: var(--muted); border-radius: 6px; width: 30px; height: 30px; cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon.ok:hover:not(:disabled) { color: var(--green); }
 .icon:hover:not(:disabled) { color: var(--text); border-color: var(--line); background: var(--panel2); }
 .icon.danger:hover:not(:disabled) { color: var(--red); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -68,8 +70,10 @@ select, input, textarea { background: var(--panel); color: var(--text); border: 
 .cd .count { font-size: 15px; }
 .title > a, .title > span { font-weight: 600; }
 .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plat { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acts { flex-direction: row; align-items: center; justify-content: flex-end; gap: 2px; }
-.adv { padding: 4px 8px; font-size: 12px; white-space: nowrap; margin-right: 4px; }
+.adv { padding: 4px 8px; font-size: 12px; white-space: nowrap; margin-right: 4px; display: inline-flex; align-items: center; gap: 4px; }
+.adv .ico { width: 13px; height: 13px; }
 
 .kind { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; align-self: flex-start; padding: 2px 6px; border-radius: 4px; border: 1px solid; }
 .kind-hackathon { color: var(--violet); border-color: #3b3366; }
@@ -131,6 +135,8 @@ dialog label > * { margin-top: 4px; color: var(--text); }
   .row.item > :nth-child(8) { grid-area: acts; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 6px; }
   .note { white-space: normal; }
   .icon { width: 40px; height: 40px; }
+  .ico { width: 18px; height: 18px; }
+  .row.item > :nth-child(4) { display: block; }
   .adv { padding: 9px 12px; font-size: 13px; }
   #count { margin-left: 0; width: 100%; }
 }
