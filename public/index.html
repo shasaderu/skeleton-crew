@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>Skeleton Crew — ops board</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💀%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg class="skull" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 5 7.6 5 13.6c0 3.4 1.5 6 4 7.6V26a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4.8c2.5-1.6 4-4.2 4-7.6C27 7.6 22.6 3 16 3z" fill="currentColor"/><circle cx="11.5" cy="14.5" r="3" fill="#0b0f14"/><circle cx="20.5" cy="14.5" r="3" fill="#0b0f14"/><path d="M16 18.5l-1.6 3h3.2z" fill="#0b0f14"/><path d="M13 24.5v3M16 24.5v3M19 24.5v3" stroke="#0b0f14" stroke-width="1.4"/></svg><div><h1>Skeleton Crew</h1><p id="clock" class="muted mono"></p></div></div>
+  <button id="add" class="btn primary">+ Add item</button>
+</header>
+
+<section class="summary" id="summary" aria-label="Summary">
+  <div class="stat"><span class="label">Open</span><span class="val" id="s-open">–</span></div>
+  <div class="stat s-urgent"><span class="label">Due in 72h</span><span class="val" id="s-urgent">–</span></div>
+  <div class="stat s-nearest"><span class="label">Nearest deadline</span><span class="val small" id="s-nearest">–</span></div>
+  <div class="stat s-overdue"><span class="label">Overdue</span><span class="val" id="s-overdue">–</span></div>
+</section>
+
+<section id="strip" class="strip" hidden aria-label="Urgent items"></section>
+
+<section class="filters" aria-label="Filters">
+  <div class="seg" id="f-kind" role="group" aria-label="Kind"></div>
+  <label class="sel">Status
+    <select id="f-status"></select>
+  </label>
+  <span id="count" class="muted mono"></span>
+</section>
+
+<main>
+  <div class="board" id="board" role="table" aria-label="Tracked items">
+    <div class="row head" role="row">
+      <span>Countdown</span><span>Item</span><span>Kind</span><span>Platform</span><span>Prize</span><span>Status</span><span>Next action</span><span></span>
+    </div>
+    <div id="rows"></div>
+  </div>
+  <p id="empty" class="empty" hidden>Nothing matches these filters.</p>
+  <p id="err" class="err" hidden></p>
+</main>
+
+<footer class="foot muted mono" id="digest">digest: –</footer>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h2 id="dlg-title">Add item</h2>
+    <label>Title<input name="title" required maxlength="200"></label>
+    <div class="two">
+      <label>Kind<select name="kind"></select></label>
+      <label>Status<select name="status"></select></label>
+    </div>
+    <div class="two">
+      <label>Platform<input name="platform" maxlength="100"></label>
+      <label>Prize<input name="prize" maxlength="100"></label>
+    </div>
+    <label>Deadline (WIB, UTC+7)<input name="deadline" type="datetime-local"></label>
+    <label>Next action<input name="nextAction" maxlength="500"></label>
+    <label>Link<input name="link" type="url" placeholder="https://"></label>
+    <label>Note<textarea name="note" rows="3" maxlength="5000"></textarea></label>
+    <p id="form-err" class="err" hidden></p>
+    <div class="actions">
+      <button type="button" class="btn" id="cancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
