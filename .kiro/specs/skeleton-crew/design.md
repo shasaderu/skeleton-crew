@@ -10,6 +10,7 @@
 - Why: nothing to install or break, one process, trivial to containerize. Trade-off: `node:sqlite` is flagged experimental in Node 22, so the Dockerfile pins `node:22`.
 
 ## Layout
+All paths below are relative to `apps/board/`. The repo root also holds the second app, `apps/digest/` (see `.kiro/specs/two-app-layout/`).
 ```
 server.js          long-running entry: store, init, scheduler, http.listen
 api/index.js       Vercel function entry (Turso store, lazy init per warm instance)

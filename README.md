@@ -1,12 +1,43 @@
 # Skeleton Crew 💀
 
-Personal command center for hackathons, bounties and on-chain tasks. One dense board sorted by deadline, with live countdowns, urgency colors, one-click advance and a daily digest. The spec is in `.kiro/specs/skeleton-crew/`.
+Two small apps for tracking hackathons, bounties and on-chain tasks, built for the Kiroween "Skeleton Crew" category. Specs are in `.kiro/specs/`. Licensed under [MIT](LICENSE).
 
-Node 22, **no npm dependencies**. SQLite via built-in `node:sqlite` on long-running hosts, Turso (hosted SQLite, over its HTTP API) on Vercel. Vanilla JS frontend, no bundler.
+| App | Path | What it is |
+|---|---|---|
+| **Board** | [`apps/board/`](apps/board) | The command center: one dense board sorted by deadline, live countdowns, urgency colors, one-click advance, a stored daily summary, and a write API gated by `ADMIN_TOKEN`. |
+| **Daily Digest** | [`apps/digest/`](apps/digest) | A public, read-only daily digest page. On each request it fetches the Board's `GET /api/items` and renders today's date, a count header, and items grouped as overdue, due in 24h and active. No database, no auth, no writes. |
+
+The two apps share no code. The Digest talks to the Board only through its public HTTP API. Each has its own `package.json`, Node 22 and **no npm dependencies**, and deploys as its own project.
+
+```
+apps/board/    command-center board (spec: .kiro/specs/skeleton-crew/)
+apps/digest/   public daily digest   (spec: .kiro/specs/two-app-layout/)
+```
+
+## Daily Digest (`apps/digest`)
+```
+cd apps/digest
+npm start        # http://localhost:3001
+npm test         # node:test against a mock board API
+```
+| Var | Purpose |
+|---|---|
+| `BOARD_API_URL` | Board to read from. Default `https://skeleton-crew-eight.vercel.app`. |
+| `PORT` | Listen port, default 3001. |
+
+Grouping: *overdue* = live item (`registered`, `building`, `active`) past its deadline; *due in 24h* = live item due within 24 hours; *active* = every other open item. Done and missed items are hidden. Times are WIB (UTC+7). If the Board is unreachable the page returns 502.
+
+Deploy on Vercel as a separate project: import this repo, set **Root Directory** to `apps/digest`, optionally set `BOARD_API_URL`. `apps/digest/vercel.json` routes every path to the function in `api/index.js`. `GET /healthz` is a health check.
+
+# Board (`apps/board`)
+
+Run everything below from `apps/board/` (`cd apps/board`). On Vercel, set the project's **Root Directory** to `apps/board`; for Render, point the Blueprint at `apps/board/render.yaml` and set the service's root directory to `apps/board`. For Docker, use `apps/board` as the build context.
+
+Personal command center for hackathons, bounties and on-chain tasks. SQLite via built-in `node:sqlite` on long-running hosts, Turso (hosted SQLite, over its HTTP API) on Vercel. Vanilla JS frontend, no bundler.
 
 | Desktop | Mobile |
 |---|---|
-| ![desktop](docs/screenshots/desktop.png) | ![mobile](docs/screenshots/mobile.png) |
+| ![desktop](apps/board/docs/screenshots/desktop.png) | ![mobile](apps/board/docs/screenshots/mobile.png) |
 
 ## Scripts
 | Command | What it does |
@@ -47,6 +78,7 @@ The container runs as the unprivileged `node` user. If a host mounts `/data` own
 
 ### Any Docker host / Fly.io / Railway
 ```
+cd apps/board
 docker build -t skeleton-crew .
 docker run -p 3000:3000 -v sc-data:/data -e ADMIN_TOKEN=pick-a-secret skeleton-crew
 ```

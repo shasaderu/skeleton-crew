@@ -2,6 +2,8 @@
 
 A personal command-center web app for a solo builder. It tracks hackathons, bounties and on-chain tasks in one board, with deadlines, statuses and next actions, so nothing slips.
 
+This app lives in `apps/board/`. A separate public read-only digest app (`apps/digest/`) consumes its `GET /api/items`; see `.kiro/specs/two-app-layout/`.
+
 ## Glossary
 - **Item**: one tracked hackathon, bounty or on-chain task.
 - **Open item**: an item whose status is not `done` or `missed`.
